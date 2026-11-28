@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hira Trading – Owner tool</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e9f1f6;color:#0a1c2e;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:auto;padding:16px 14px 60px}h1{margin:8px 0}h2{margin:0 0 8px;font-size:1.15rem}
+section{background:#fff;border:1px solid #d3e1ea;border-radius:16px;padding:16px;margin:14px 0}
+input,select{width:100%;padding:11px;margin:4px 0;border:1px solid #c3d4df;border-radius:10px;font:inherit;background:#fff;color:inherit}
+input[type=checkbox]{width:auto;margin:0 4px 0 0}button{font:inherit;font-weight:700;cursor:pointer;padding:10px 14px;border-radius:10px;border:1px solid #c3d4df;background:#f3f8fb;color:#0a1c2e}
+.go{width:100%;background:#2b63ff;color:#fff;border:0;padding:14px;margin-top:10px}.c{color:#5d7183;font-size:.9rem}
+.qrow{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.qrow button{padding:5px 12px;border-radius:99px;font-size:.85rem}
+.row{display:flex;gap:10px;border:1px solid #d3e1ea;border-radius:12px;padding:10px;margin-top:10px}.row img{width:72px;height:96px;object-fit:cover;border-radius:8px;background:#d3e1ea;flex:none}.row>div{flex:1;min-width:0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}ol{padding-left:20px;margin:6px 0}
+</style></head><body><main>
+<h1>Hira Trading: owner tool</h1>
+<section><h2>How to use</h2><ol>
+<li>Open this file on your computer or phone (it works offline).</li>
+<li>Optional: tap <b>Load products.json</b> and pick your current file, so your old products are kept.</li>
+<li>Add photos and details, then tap <b>Download files</b>.</li>
+<li>Upload the downloaded <b>products.json</b> and the new <b>photos</b> to your GitHub repository (photos go in the <b>images</b> folder).</li></ol>
+<p class="c">If your browser asks, allow multiple downloads.</p></section>
+<section><h2>Load your current products</h2><input type="file" id="ld" accept=".json,application/json"></section>
+<section><h2>Shop settings</h2><div id="set"></div></section>
+<section><h2>Products already on the site</h2><div id="ex"><p class="c">Nothing yet.</p></div></section>
+<section><h2>Add new products</h2><p class="c">Step 1: choose all your photos together. Step 2: fill in each product. Step 3: Download files at the bottom.</p>
+<input type="file" id="ph" accept="image/*" multiple><div id="rows"></div></section>
+<section><button class="go" id="dl">Download files</button><p class="c" id="msg"></p></section>
+</main>
+<script>
+const DEF=['Jackets','Hoodies','Sweaters','Sweatshirts','Pullovers','Thermals','Gloves','Caps','Mufflers & scarves','Socks','Kids','Other'];
+const SIZES=['S','M','L','XL','XXL','3XL','Free size','Kids 2-4','Kids 4-6','Kids 6-8','Kids 8-10'],COLOURS=['Black','Navy','Grey','Maroon','Olive','Beige','Brown','Blue','Red','White'];
+let D={shop:'Hira Trading Inc',wa:'',days:14,link:'',addr:'',hours:'',note:'',cats:[],items:[]},news=[],newCat='';
+const $=id=>document.getElementById(id);
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const L=t=>(t||'').split(',').map(x=>x.trim()).filter(Boolean);
+const cats=()=>[...new Set([...DEF.filter(c=>c!=='Other'),...(D.cats||[]),'Other'])];
+function field(ph,v,type,on){const i=el('input');i.placeholder=ph;i.value=v||'';i.setAttribute('aria-label',ph);if(type)i.type=type;if(on)i.oninput=()=>on(i.value);return i}
+function catSel(v){const s=document.createElement('select');cats().forEach(c=>{const o=el('option','',c);o.value=c;s.append(o)});s.value=v||'Other';return s}
+function quick(ph,opts,v,multi,type){const w=el('div'),i=field(ph,v,type),bs=el('div','qrow');
+  opts.forEach(o=>{const b=el('button','',String(o));b.type='button';b.onclick=()=>{if(multi){const a=L(i.value),k=a.indexOf(String(o));k<0?a.push(String(o)):a.splice(k,1);i.value=a.join(', ')}else i.value=o};bs.append(b)});
+  w.append(bs,i);Object.defineProperty(w,'value',{get:()=>i.value,set:x=>{i.value=x}});return w}
+function shrink(file){return new Promise((ok,no)=>{const im=new Image();im.onload=()=>{const r=Math.min(1,1000/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=im.width*r;cv.height=im.height*r;cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);cv.toBlob(b=>b?ok(b):no(),'image/jpeg',.84)};im.onerror=no;im.src=URL.createObjectURL(file)})}
+
+function drawSettings(){const s=$('set');s.innerHTML='';
+  [['shop','Shop name'],['wa','WhatsApp number with country code, e.g. 919876543210'],['days','Days a product stays in New Arrivals','number'],['link','Your website link (for sharing)'],['addr','Shop address'],['hours','Opening hours'],['note','Notice at the top of the site (optional)']].forEach(([k,ph,t])=>{
+    const l=el('label','c',ph);l.append(field(ph,D[k],t,v=>{D[k]=k==='wa'?v.replace(/\D/g,''):k==='days'?(+v||14):v}));s.append(l)});
+  const l=el('label','c','Add a new category (optional)');l.append(field('e.g. Blazers','',null,v=>{newCat=v.trim()}));s.append(l)}
+function drawItems(){const x=$('ex');x.innerHTML='';if(!D.items.length){x.append(el('p','c','Nothing yet.'));return}
+  D.items.forEach(i=>{const r=el('div','row'),im=el('img'),b=el('div');im.src=i.img;im.alt='';
+    const two=el('div','two');two.append(field('Price',i.price,'number',v=>i.price=v),field('Min. order',i.moq,'number',v=>i.moq=v));
+    const mk=(t,k)=>{const lb=el('label'),c=document.createElement('input');c.type='checkbox';c.checked=!!i[k];c.onchange=()=>i[k]=c.checked;lb.append(c,t);lb.style.marginRight='12px';return lb};
+    const del=el('button','','Delete');del.onclick=()=>{if(confirm('Delete this product?')){D.items=D.items.filter(z=>z!==i);drawItems()}};
+    const nw=el('button','','Move to New');nw.onclick=()=>{i.t=Date.now();nw.textContent='Done'};
+    b.append(field('Name',i.name,null,v=>i.name=v),two,mk('Sold out','sold'),mk('Few left','few'),del,nw);r.append(im,b);x.append(r)})}
+$('ld').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());D=Object.assign(D,d);D.items=d.items||[];D.cats=d.cats||[];drawSettings();drawItems();$('msg').textContent='Loaded '+D.items.length+' products.'}catch(err){alert('That file could not be read.')}};
+$('ph').onchange=()=>{const fs=[...$('ph').files];news=[];const rows=$('rows');rows.innerHTML='';
+  fs.forEach((file,k)=>{const r=el('div','row'),th=el('img'),b=el('div');th.src=URL.createObjectURL(file);th.alt='';
+    const o={file,id:Date.now()+k,n:field('Product name'),cs:catSel(),pc:field('Price per piece (₹)','','number'),mq:quick('Minimum order (pieces)',[3,4,5,6,12],'',false,'number'),sz:quick('Sizes (tap to add, or type)',SIZES,'',true),co:quick('Colours (tap to add, or type)',COLOURS,'',true),st:field('Order in multiples of (optional)','','number'),av:field('Pieces available (optional)','','number')};
+    const rm=el('button','','Remove this photo');rm.onclick=()=>{news=news.filter(z=>z!==o);r.remove()};
+    b.append(o.n,o.cs,o.pc,o.mq,o.sz,o.co,o.st,o.av,rm);r.append(th,b);rows.append(r);news.push(o)});
+  if(news.length>1){const cp=el('button','','Copy first row’s details (except name) to all');cp.onclick=()=>{const a=news[0];news.slice(1).forEach(o=>['cs','pc','mq','sz','co','st','av'].forEach(k=>o[k].value=a[k].value))};rows.prepend(cp)}};
+function save(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove()}
+$('dl').onclick=async()=>{const b=$('dl');b.disabled=true;b.textContent='Preparing…';
+  try{const out=JSON.parse(JSON.stringify(D));if(newCat&&!cats().includes(newCat))out.cats=[...(out.cats||[]),newCat];const files=[];
+    for(const o of news){const blob=await shrink(o.file),name='p'+o.id+'.jpg';files.push([name,blob]);
+      out.items.push({id:o.id,t:o.id,name:o.n.value.trim()||'New product',cat:o.cs.value,price:o.pc.value,moq:o.mq.value,step:o.st.value,avail:o.av.value,sizes:o.sz.value.trim(),colours:o.co.value.trim(),cap:'',img:'images/'+name,sold:false})}
+    save('products.json',new Blob([JSON.stringify(out,null,2)],{type:'application/json'}));
+    for(const [n,bl] of files){await new Promise(r=>setTimeout(r,600));save(n,bl)}
+    $('msg').textContent='Done. Upload products.json'+(files.length?' and the '+files.length+' photo(s) (put photos in the images folder)':'')+' to GitHub.';
+  }catch(e){alert('Something went wrong. Please try again.')}
+  b.disabled=false;b.textContent='Download files'};
+drawSettings();drawItems();
+</script></body></html>
